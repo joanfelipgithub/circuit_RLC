@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AC Physics Master Lab - Ultimate Edition</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: rgba(15, 23, 42, 0.95);
+            --voltage: #fbbf24;
+            --current: #22d3ee;
+            --power: #f87171;
+            --accent: #8b5cf6;
+            --impedance: #10b981;
+        }
+        * { box-sizing: border-box; }
+        body { 
+            background: var(--bg); 
+            color: #f8fafc; 
+            font-family: 'Segoe UI', sans-serif; 
+            margin: 0; 
+            overflow: auto; /* Changed from hidden to auto */
+            user-select: none;
+        }
+        
+        .ui-overlay {
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            width: 320px;
+            max-height: calc(100vh - 40px); /* Limit height to viewport */
+            overflow-y: auto; /* Enable vertical scrolling */
+            overflow-x: hidden; /* Hide horizontal overflow */
+            background: var(--panel); 
+            padding: 20px; 
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.15); 
+            backdrop-filter: blur(12px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+        
+        /* Custom scrollbar for the UI panel */
+        .ui-overlay::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .ui-overlay::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+        
+        .ui-overlay::-webkit-scrollbar-thumb {
+            background: #8b5cf6;
+            border-radius: 4px;
+        }
+        
+        .ui-overlay::-webkit-scrollbar-thumb:hover {
+            background: #a78bfa;
+        }
+
+        h2 {
+            margin: 0 0 15px 0;
+            font-size: 1.4rem;
+            background: linear-gradient(90deg, var(--accent), var(--current));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            border-bottom: 2px solid rgba(139, 92, 246, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .btn-group { 
+            display: grid; 
+            grid-template-columns: 1fr;
+            gap: 8px; 
+            margin-bottom: 15px; 
+        }
+        
+        button { 
+            cursor: pointer; 
+            padding: 12px; 
+            border: 2px solid transparent; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            background: #334155; 
+            color: white; 
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button:hover { transform: translateY(-2px); }
+        button.active { 
+            border-color: white; 
+            box-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+        
+        #resBtn.active { background: linear-gradient(135deg, #64748b, #94a3b8); }
+        #capBtn.active { background: linear-gradient(135deg, #0891b2, #06b6d4); }
+        #coilBtn.active { background: linear-gradient(135deg, #b45309, #d97706); }
+        #rlcBtn.active { background: linear-gradient(135deg, #059669, #10b981); }
+        #calcBtn.active { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
+
+        .playback-controls { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 10px; 
+            margin: 15px 0; 
+        }
+        
+        .btn-play { background: #22c55e !important; }
+        .btn-pause { background: #ef4444 !important; }
+        .btn-clear { background: #6366f1 !important; }
+
+        .control-section {
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent);
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #1e293b;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+        }
+
+        .switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px; width: 18px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        .stats { 
+            background: rgba(0,0,0,0.3); 
+            padding: 12px; 
+            border-radius: 8px; 
+            margin: 15px 0; 
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .stat-row { display: flex; justify-content: space-between; margin: 4px 0; }
+        .stat-label { color: #94a3b8; }
+        .stat-value { font-weight: bold; color: var(--accent); }
+
+        .legend { font-size: 0.8rem; line-height: 1.8; margin-top: 10px; }
+        .dot { 
+            display: inline-block; width: 10px; height: 10px; 
+            border-radius: 50%; margin-right: 8px;
+        }
+
+        .info-badge {
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: #cbd5e1;
+        }
+
+        canvas { display: block; position: absolute; top: 0; left: 0; }
+
+        .impedance-panel {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 260px;
+            max-height: calc(100vh - 40px); /* Limit height to viewport */
+            overflow-y: auto; /* Enable vertical scrolling */
+            background: var(--panel);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.15);
+            backdrop-filter: blur(12px);
+        }
+        
+        /* Custom scrollbar for impedance panel */
+        .impedance-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .impedance-panel::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+        
+        .impedance-panel::-webkit-scrollbar-thumb {
+            background: #10b981;
+            border-radius: 4px;
+        }
+        
+        .impedance-panel::-webkit-scrollbar-thumb:hover {
+            background: #34d399;
+        }
+
+        .impedance-diagram {
+            width: 100%; height: 180px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-overlay">
+        <h2>AC Physics Master Lab</h2>
+        
+        <div class="btn-group">
+            <button id="resBtn">🔲 RESISTOR (0°)</button>
+            <button id="capBtn" class="active">⚡ CAPACITOR (+90°)</button>
+            <button id="coilBtn">🧲 INDUCTOR (-90°)</button>
+            <button id="rlcBtn">🔧 RLC CUSTOM ANGLE</button>
+            <button id="calcBtn">🧮 RLC CALCULATOR</button>
+        </div>
+
+        <div class="playback-controls">
+            <button id="playBtn" class="btn-pause">⏸ PAUSE</button>
+            <button id="clearBtn" class="btn-clear">🗑 CLEAR</button>
+        </div>
+
+        <div id="rlcInputs" style="display: none;" class="control-section">
+            <div style="margin-bottom: 10px;">
+                <div class="control-label"><span><b>Circuit Notation</b></span></div>
+                <input type="text" id="circuitInput" placeholder="e.g. (R100/L10m)C100u" 
+                       style="width:100%; padding:10px; border-radius:4px; border:1px solid #475569; background:#1e293b; color:#f8fafc; font-family:'Courier New', monospace; font-size:0.9rem;">
+                <div style="margin-top:8px; padding:8px; background:rgba(139,92,246,0.1); border-radius:4px; font-size:0.7rem; line-height:1.5;">
+                    <b>Syntax:</b><br>
+                    • Series: <code style="background:#1e293b; padding:2px 4px; border-radius:2px;">R100L10mC100u</code><br>
+                    • Parallel: <code style="background:#1e293b; padding:2px 4px; border-radius:2px;">(R100/L10m/C100u)</code><br>
+                    • Mixed: <code style="background:#1e293b; padding:2px 4px; border-radius:2px;">(R100C10u/R50L5m)C47u</code><br>
+                    • Units: R=Ω, L=H, C=F (k,m,u,n,p prefixes)
+                </div>
+            </div>
+            <div style="margin-bottom: 10px;">
+                <div class="control-label"><span>Frequency (f)</span><span style="font-size:0.75rem">Hz</span></div>
+                <input type="text" id="frequencyInput" placeholder="e.g. 60, 50, 400" value="60"
+                       style="width:100%; padding:8px; border-radius:4px; border:1px solid #475569; background:#1e293b; color:#f8fafc; font-family:monospace;">
+            </div>
+            <button id="calculateBtn" style="width:100%; background:#10b981; margin-top:5px; transition: all 0.1s ease;">⚡ CALCULATE Z</button>
+            <div style="text-align:center; font-size:0.7rem; color:#64748b; margin-top:5px;">
+                Press <kbd style="background:#1e293b; padding:2px 6px; border-radius:3px; border:1px solid #475569;">Ctrl+Enter</kbd> to calculate
+            </div>
+            <div id="calcResult" style="margin-top:10px; padding:8px; background:rgba(16,185,129,0.1); border-radius:4px; font-size:0.75rem; display:none;">
+            </div>
+        </div>
+
+        <div id="rlcControls" style="display: none;" class="control-section">
+            <div class="control-label"><span>Phase Angle</span><span id="customPhase">0°</span></div>
+            <input type="range" id="phaseSlider" min="-90" max="90" step="5" value="0">
+        </div>
+
+        <div class="control-section">
+            <div class="control-label"><span>Frequency</span><span id="freqValue">1.0 Hz</span></div>
+            <input type="range" id="freqSlider" min="0.2" max="3" step="0.1" value="1">
+        </div>
+
+        <div class="control-section">
+            <div class="control-label"><span>Amplitude</span><span id="ampValue">100%</span></div>
+            <input type="range" id="ampSlider" min="50" max="150" step="10" value="100">
+        </div>
+
+        <div class="control-section">
+            <div class="toggle-row"><span>Show Grid</span><label class="switch"><input type="checkbox" id="gridToggle" checked><span class="slider"></span></label></div>
+            <div class="toggle-row"><span>Projections</span><label class="switch"><input type="checkbox" id="projToggle" checked><span class="slider"></span></label></div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-row"><span class="stat-label">Phase:</span><span class="stat-value" id="phaseAngle">+90°</span></div>
+            <div class="stat-row"><span class="stat-label">Power Factor:</span><span class="stat-value" id="powerFactor">0.00</span></div>
+            <div class="stat-row"><span class="stat-label">Avg Power:</span><span class="stat-value" id="avgPower">0%</span></div>
+        </div>
+
+        <div class="legend">
+            <div><span class="dot" style="background:var(--voltage)"></span>Voltage (V)</div>
+            <div><span class="dot" style="background:var(--current)"></span>Current (I)</div>
+            <div><span class="dot" style="background:var(--power)"></span>Power (P = V×I)</div>
+        </div>
+
+        <div class="info-badge" id="infoBadge">
+            <b>Capacitor:</b> Current leads voltage by 90°.
+        </div>
+    </div>
+
+    <div class="impedance-panel">
+        <h3 style="margin:0; font-size:1rem; color:var(--impedance)">⚡ Impedance Analysis</h3>
+        <canvas id="impedanceCanvas" class="impedance-diagram"></canvas>
+        <div class="stats" style="margin:10px 0 0 0">
+            <div class="stat-row"><span class="stat-label">Real (R):</span><span class="stat-value" id="zReal">0.00 Ω</span></div>
+            <div class="stat-row"><span class="stat-label">Imag (X):</span><span class="stat-value" id="zImag">1.00 Ω</span></div>
+        </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+<script>
+    // 1. Setup Elements
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const impCanvas = document.getElementById('impedanceCanvas');
+    const impCtx = impCanvas.getContext('2d');
+
+    // 2. Global State
+    let angle = 0;
+    let isPaused = false;
+    let showGrid = true;
+    let showProj = true;
+    let vPoints = [], iPoints = [], pPoints = [];
+    let phaseShift = Math.PI / 2;
+    let speed = 0.04;
+    let amplitude = 90;
+    let rlcConfig = 'series'; // 'series' or 'parallel'
+
+    const modes = {
+        res: { phase: 0, info: '<b>Resistor:</b> V and I in phase.' },
+        cap: { phase: Math.PI / 2, info: '<b>Capacitor:</b> Current leads voltage.' },
+        coil: { phase: -Math.PI / 2, info: '<b>Inductor:</b> Current lags voltage.' },
+        rlc: { phase: 0, info: '<b>Custom:</b> Adjust the RLC phase.' },
+        calc: { phase: 0, info: '<b>Calculator:</b> Enter R, L, C values to calculate impedance.' }
+    };
+
+    // Unit parser function
+    function parseValue(str) {
+        if (!str || str.trim() === '') return 0;
+        str = str.trim().toLowerCase();
+        
+        // Extract number and unit
+        const match = str.match(/^([\d.eE+-]+)\s*([a-z]*)$/);
+        if (!match) return parseFloat(str) || 0;
+        
+        const num = parseFloat(match[1]);
+        const unit = match[2];
+        
+        // SI prefixes
+        const prefixes = {
+            'p': 1e-12, 'n': 1e-9, 'u': 1e-6, 'µ': 1e-6, 'm': 1e-3,
+            'k': 1e3, 'M': 1e6, 'G': 1e9,
+            // With base unit
+            'pf': 1e-12, 'nf': 1e-9, 'uf': 1e-6, 'µf': 1e-6, 'mf': 1e-3,
+            'ph': 1e-12, 'nh': 1e-9, 'uh': 1e-6, 'µh': 1e-6, 'mh': 1e-3,
+            'kohm': 1e3, 'mohm': 1e6, 'kom': 1e3, 'mom': 1e6
+        };
+        
+        return num * (prefixes[unit] || 1);
+    }
+
+    // Parse component notation (e.g., "R100", "L10m", "C100u")
+    function parseComponent(str, omega) {
+        str = str.trim().toUpperCase();
+        if (!str) return { type: 'none', Z: Infinity };
+        
+        const type = str[0];
+        const valueStr = str.substring(1);
+        const value = parseValue(valueStr);
+        
+        if (type === 'R') {
+            return { type: 'R', value: value, Z: value };
+        } else if (type === 'L') {
+            const XL = omega * value;
+            return { type: 'L', value: value, Z: { re: 0, im: XL } };
+        } else if (type === 'C') {
+            const XC = value > 0 ? 1 / (omega * value) : Infinity;
+            return { type: 'C', value: value, Z: { re: 0, im: -XC } };
+        }
+        return { type: 'none', Z: Infinity };
+    }
+    
+    // Complex number operations
+    function complexAdd(z1, z2) {
+        if (typeof z1 === 'number') z1 = { re: z1, im: 0 };
+        if (typeof z2 === 'number') z2 = { re: z2, im: 0 };
+        return { re: z1.re + z2.re, im: z1.im + z2.im };
+    }
+    
+    function complexInverse(z) {
+        if (typeof z === 'number') {
+            return z === 0 ? Infinity : 1/z;
+        }
+        const denom = z.re * z.re + z.im * z.im;
+        if (denom === 0) return Infinity;
+        return { re: z.re / denom, im: -z.im / denom };
+    }
+    
+    function complexMag(z) {
+        if (typeof z === 'number') return Math.abs(z);
+        return Math.sqrt(z.re * z.re + z.im * z.im);
+    }
+    
+    function complexAngle(z) {
+        if (typeof z === 'number') return z >= 0 ? 0 : Math.PI;
+        return Math.atan2(z.im, z.re);
+    }
+    
+    // Parse circuit notation
+    function parseCircuit(circuit, omega) {
+        circuit = circuit.replace(/\s/g, '').toUpperCase();
+        
+        // Parse parallel groups: (R1C1/R2L2)
+        function parseParallel(str) {
+            const groups = str.split('/');
+            if (groups.length === 1) return parseSeries(str);
+            
+            // Calculate parallel impedance: 1/Zt = 1/Z1 + 1/Z2 + ...
+            let invTotal = { re: 0, im: 0 };
+            for (const group of groups) {
+                const Z = parseSeries(group);
+                const invZ = complexInverse(Z);
+                if (invZ !== Infinity) {
+                    invTotal = complexAdd(invTotal, invZ);
+                }
+            }
+            return complexInverse(invTotal);
+        }
+        
+        // Parse series components: R100L10mC47u
+        function parseSeries(str) {
+            const components = str.match(/[RLC][^RLC()]*/g) || [];
+            let total = { re: 0, im: 0 };
+            
+            for (const comp of components) {
+                const parsed = parseComponent(comp, omega);
+                if (parsed.Z !== Infinity) {
+                    total = complexAdd(total, parsed.Z);
+                }
+            }
+            return total;
+        }
+        
+        // Main parsing: handle nested parentheses
+        let depth = 0;
+        let start = 0;
+        let result = { re: 0, im: 0 };
+        let seriesBuffer = '';
+        
+        for (let i = 0; i < circuit.length; i++) {
+            if (circuit[i] === '(') {
+                if (depth === 0) start = i + 1;
+                depth++;
+            } else if (circuit[i] === ')') {
+                depth--;
+                if (depth === 0) {
+                    const innerCircuit = circuit.substring(start, i);
+                    const Z = parseParallel(innerCircuit);
+                    result = complexAdd(result, Z);
+                }
+            } else if (depth === 0 && (circuit[i] === 'R' || circuit[i] === 'L' || circuit[i] === 'C')) {
+                // Series component outside parentheses
+                let j = i + 1;
+                while (j < circuit.length && circuit[j] !== '(' && circuit[j] !== 'R' && circuit[j] !== 'L' && circuit[j] !== 'C') j++;
+                const comp = circuit.substring(i, j);
+                const parsed = parseComponent(comp, omega);
+                if (parsed.Z !== Infinity) {
+                    result = complexAdd(result, parsed.Z);
+                }
+                i = j - 1;
+            }
+        }
+        
+        return result;
+    }
+    
+    function calculateRLC() {
+        const circuitStr = document.getElementById('circuitInput').value;
+        const f = parseFloat(document.getElementById('frequencyInput').value) || 60;
+        const omega = 2 * Math.PI * f;
+        
+        if (!circuitStr || circuitStr.trim() === '') {
+            document.getElementById('calcResult').style.display = 'block';
+            document.getElementById('calcResult').innerHTML = '<b>⚠️ Please enter a circuit notation</b>';
+            return;
+        }
+        
+        try {
+            const Z = parseCircuit(circuitStr, omega);
+            
+            const Zmag = complexMag(Z);
+            const phase = complexAngle(Z);
+            
+            // Update display
+            phaseShift = phase;
+            updateStats();
+            
+            // Visual feedback
+            const btn = document.getElementById('calculateBtn');
+            btn.style.transform = 'scale(0.95)';
+            btn.style.opacity = '0.7';
+            setTimeout(() => {
+                btn.style.transform = 'scale(1)';
+                btn.style.opacity = '1';
+            }, 100);
+            
+            // Determine circuit type
+            let circuitType = '';
+            const phaseDeg = phase * 180 / Math.PI;
+            if (Math.abs(phaseDeg) < 1) {
+                circuitType = '⚡ Resistive (in phase)';
+            } else if (phaseDeg > 85 && phaseDeg < 95) {
+                circuitType = '⚡ Pure Inductive (I lags V by 90°)';
+            } else if (phaseDeg < -85 && phaseDeg > -95) {
+                circuitType = '⚡ Pure Capacitive (I leads V by 90°)';
+            } else if (phaseDeg > 0) {
+                circuitType = '⚡ Inductive (I lags V)';
+            } else {
+                circuitType = '⚡ Capacitive (I leads V)';
+            }
+            
+            // Show result
+            const resultDiv = document.getElementById('calcResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <b>Circuit:</b> <code style="background:#1e293b; padding:2px 4px; border-radius:2px;">${circuitStr}</code><br>
+                <b>Results @ ${f} Hz:</b><br>
+                Z = ${Z.re.toFixed(2)} ${Z.im >= 0 ? '+' : ''}${Z.im.toFixed(2)}j Ω<br>
+                |Z| = ${Zmag.toFixed(2)} Ω<br>
+                ∠Z = ${phaseDeg.toFixed(1)}°<br>
+                <b>${circuitType}</b>
+            `;
+            
+            clearWaves();
+        } catch (error) {
+            document.getElementById('calcResult').style.display = 'block';
+            document.getElementById('calcResult').innerHTML = `<b>❌ Parse Error:</b> ${error.message}<br>Check your circuit notation syntax.`;
+        }
+    }
+
+    // 3. Functions
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        impCanvas.width = 230;
+        impCanvas.height = 180;
+    }
+
+    function clearWaves() { vPoints = []; iPoints = []; pPoints = []; }
+
+    function setMode(mode) {
+        document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+        document.getElementById(mode + 'Btn').classList.add('active');
+        document.getElementById('infoBadge').innerHTML = modes[mode].info;
+        document.getElementById('rlcControls').style.display = mode === 'rlc' ? 'block' : 'none';
+        document.getElementById('rlcInputs').style.display = mode === 'calc' ? 'block' : 'none';
+        
+        if (mode !== 'rlc' && mode !== 'calc') {
+            phaseShift = modes[mode].phase;
+            document.getElementById('phaseSlider').value = (phaseShift * 180 / Math.PI);
+            document.getElementById('customPhase').textContent = document.getElementById('phaseSlider').value + '°';
+        }
+        updateStats();
+        clearWaves();
+    }
+
+    function updateStats() {
+        const deg = Math.round(phaseShift * 180 / Math.PI);
+        const pf = Math.abs(Math.cos(phaseShift));
+        document.getElementById('phaseAngle').textContent = (deg >= 0 ? '+' : '') + deg + '°';
+        document.getElementById('powerFactor').textContent = pf.toFixed(2);
+        document.getElementById('avgPower').textContent = Math.round(pf * 50) + '%';
+        document.getElementById('zReal').textContent = Math.abs(Math.cos(phaseShift)).toFixed(2) + ' Ω';
+        document.getElementById('zImag').textContent = Math.abs(Math.sin(phaseShift)).toFixed(2) + ' Ω';
+    }
+
+    function drawImpedance() {
+        const w = impCanvas.width, h = impCanvas.height;
+        const cx = w/2, cy = h/2;
+        impCtx.clearRect(0,0,w,h);
+        
+        // Axes
+        impCtx.strokeStyle = '#475569';
+        impCtx.lineWidth = 2;
+        impCtx.beginPath();
+        impCtx.moveTo(10, cy); impCtx.lineTo(w-10, cy);
+        impCtx.moveTo(cx, 10); impCtx.lineTo(cx, h-10);
+        impCtx.stroke();
+
+        // Labels
+        impCtx.fillStyle = '#94a3b8';
+        impCtx.font = '11px Arial';
+        impCtx.fillText('R', w - 20, cy - 8);
+        impCtx.fillText('X', cx + 8, 18);
+
+        // Vector
+        const r = Math.cos(phaseShift) * 60;
+        const x = -Math.sin(phaseShift) * 60;
+        impCtx.strokeStyle = '#10b981';
+        impCtx.lineWidth = 3;
+        impCtx.shadowBlur = 8;
+        impCtx.shadowColor = '#10b981';
+        impCtx.beginPath();
+        impCtx.moveTo(cx, cy);
+        impCtx.lineTo(cx + r, cy + x);
+        impCtx.stroke();
+        impCtx.shadowBlur = 0;
+        
+        // Arrow tip
+        const ang = Math.atan2(x, r);
+        impCtx.fillStyle = '#10b981';
+        impCtx.beginPath();
+        impCtx.moveTo(cx + r, cy + x);
+        impCtx.lineTo(cx + r - 8*Math.cos(ang - 0.3), cy + x - 8*Math.sin(ang - 0.3));
+        impCtx.lineTo(cx + r - 8*Math.cos(ang + 0.3), cy + x - 8*Math.sin(ang + 0.3));
+        impCtx.fill();
+    }
+
+    function animate() {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const cx = 450, cy = canvas.height * 0.35;
+        const waveX = 700, pCy = canvas.height * 0.75;
+
+        if (!isPaused) {
+            angle += speed;
+            const v = Math.sin(angle);
+            const i = Math.sin(angle - phaseShift); // Current phase relative to voltage
+            vPoints.unshift(cy - (v * amplitude)); // Negative because we want positive values going up
+            iPoints.unshift(cy - (i * amplitude));
+            pPoints.unshift(pCy - (v * i * amplitude * 0.9));
+            if (vPoints.length > canvas.width - waveX) { vPoints.pop(); iPoints.pop(); pPoints.pop(); }
+        }
+
+        // ===== PHASOR CIRCLE - HIGHLY VISIBLE =====
+        // Outer glow circle
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.2)';
+        ctx.lineWidth = 8;
+        ctx.beginPath(); 
+        ctx.arc(cx, cy, amplitude + 4, 0, Math.PI*2); 
+        ctx.stroke();
+        
+        // Main circle with glow
+        ctx.strokeStyle = '#a78bfa';
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = 'rgba(167, 139, 250, 0.8)';
+        ctx.beginPath(); 
+        ctx.arc(cx, cy, amplitude, 0, Math.PI*2); 
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        
+        // Angle markings
+        ctx.fillStyle = '#64748b';
+        ctx.font = "12px Arial";
+        const angles = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+        angles.forEach(deg => {
+            // Standard math convention: 0° at 3 o'clock (east), counter-clockwise
+            const rad = deg * Math.PI / 180;
+            const markX = cx + (amplitude + 25) * Math.cos(rad);
+            const markY = cy - (amplitude + 25) * Math.sin(rad); // Negative because canvas Y increases downward
+            ctx.fillText(deg + '°', markX - 12, markY + 5);
+            
+            // Tick marks
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + (amplitude - 5) * Math.cos(rad), cy - (amplitude - 5) * Math.sin(rad));
+            ctx.lineTo(cx + (amplitude + 5) * Math.cos(rad), cy - (amplitude + 5) * Math.sin(rad));
+            ctx.stroke();
+        });
+        
+        // Center dot
+        ctx.fillStyle = '#8b5cf6';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#8b5cf6';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        // Label
+        ctx.fillStyle = '#a78bfa';
+        ctx.font = "bold 14px Arial";
+        ctx.fillText('Phasor Diagram', cx - 60, cy - amplitude - 35);
+
+        // Projections
+        // For impedance: Z = V/I, so if ∠Z is negative (capacitive), I leads V
+        // Therefore: I angle = V angle - Z angle (so I is ahead when Z is negative)
+        const vx = cx + amplitude * Math.cos(angle), vy = cy - amplitude * Math.sin(angle);
+        const ix = cx + amplitude * Math.cos(angle - phaseShift), iy = cy - amplitude * Math.sin(angle - phaseShift);
+
+        if (showProj) {
+            ctx.setLineDash([5,5]); 
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(waveX, vy); ctx.stroke();
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.3)';
+            ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(waveX, iy); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Grid lines
+        if (showGrid) {
+            ctx.setLineDash([3, 6]);
+            ctx.strokeStyle = 'rgba(75, 85, 99, 0.4)';
+            ctx.lineWidth = 1;
+            for (let i = -1; i <= 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(waveX - 20, cy + i * amplitude);
+                ctx.lineTo(canvas.width, cy + i * amplitude);
+                ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(waveX - 20, pCy);
+            ctx.lineTo(canvas.width, pCy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Draw Waves
+        const drawW = (pts, clr, width) => {
+            if (pts.length < 2) return;
+            ctx.strokeStyle = clr; 
+            ctx.lineWidth = width;
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = clr;
+            ctx.beginPath();
+            ctx.moveTo(waveX, pts[0]);
+            for(let j=1; j<pts.length; j++) ctx.lineTo(waveX + j, pts[j]);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        };
+        drawW(vPoints, '#fbbf24', 3); 
+        drawW(iPoints, '#22d3ee', 3); 
+        drawW(pPoints, '#f87171', 4);
+
+        // Vectors with arrows
+        const drawV = (tx, ty, clr, lbl) => {
+            // Vector line
+            ctx.strokeStyle = clr; 
+            ctx.lineWidth = 5;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = clr;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy); 
+            ctx.lineTo(tx, ty); 
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            // Arrow tip
+            const ang = Math.atan2(ty - cy, tx - cx);
+            ctx.fillStyle = clr;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx - 12*Math.cos(ang - 0.4), ty - 12*Math.sin(ang - 0.4));
+            ctx.lineTo(tx - 12*Math.cos(ang + 0.4), ty - 12*Math.sin(ang + 0.4));
+            ctx.fill();
+            
+            // Label
+            ctx.fillStyle = clr; 
+            ctx.font = "bold 20px Arial";
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = clr;
+            ctx.fillText(lbl, tx+15, ty+8);
+            ctx.shadowBlur = 0;
+        };
+        drawV(vx, vy, '#fbbf24', 'V'); 
+        drawV(ix, iy, '#22d3ee', 'I');
+
+        // Wave labels
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = "bold 13px Arial";
+        ctx.fillText('Voltage & Current Waves', waveX, cy - amplitude - 35);
+        ctx.fillText('Instantaneous Power', waveX, pCy - amplitude - 35);
+
+        drawImpedance();
+        requestAnimationFrame(animate);
+    }
+
+    // 4. Listeners
+    window.addEventListener('resize', resize);
+    document.getElementById('resBtn').onclick = () => setMode('res');
+    document.getElementById('capBtn').onclick = () => setMode('cap');
+    document.getElementById('coilBtn').onclick = () => setMode('coil');
+    document.getElementById('rlcBtn').onclick = () => setMode('rlc');
+    document.getElementById('calcBtn').onclick = () => setMode('calc');
+    document.getElementById('calculateBtn').onclick = calculateRLC;
+    
+    // Add Ctrl+Enter functionality to circuit input field
+    document.getElementById('circuitInput').addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            calculateRLC();
+        }
+    });
+    document.getElementById('frequencyInput').addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            calculateRLC();
+        }
+    });
+    document.getElementById('playBtn').onclick = () => {
+        isPaused = !isPaused;
+        const btn = document.getElementById('playBtn');
+        btn.textContent = isPaused ? '▶ PLAY' : '⏸ PAUSE';
+        btn.className = isPaused ? 'btn-play' : 'btn-pause';
+    };
+    document.getElementById('clearBtn').onclick = clearWaves;
+    document.getElementById('phaseSlider').oninput = (e) => {
+        phaseShift = e.target.value * Math.PI / 180;
+        document.getElementById('customPhase').textContent = e.target.value + '°';
+        updateStats();
+    };
+    document.getElementById('freqSlider').oninput = (e) => {
+        speed = parseFloat(e.target.value) * 0.04;
+        document.getElementById('freqValue').textContent = parseFloat(e.target.value).toFixed(1) + ' Hz';
+    };
+    document.getElementById('ampSlider').oninput = (e) => {
+        amplitude = parseFloat(e.target.value) * 0.9;
+        document.getElementById('ampValue').textContent = e.target.value + '%';
+    };
+    document.getElementById('gridToggle').onchange = (e) => showGrid = e.target.checked;
+    document.getElementById('projToggle').onchange = (e) => showProj = e.target.checked;
+
+    // 5. Init
+    resize();
+    updateStats();
+    animate();
+</script>
+</body>
+</html>
